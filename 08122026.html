@@ -1,0 +1,1320 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body><title>Exam Hall Finder</title><meta name="claude:viewport-fit-sides" content="cover"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;700&family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap"><style id="app-style">
+/* Layout: one narrow column. Students see only the register-number lookup. Editors also get an Admin tab for Excel upload. Amber marks the hall number. */
+:root {
+  --bg: #F1F4F6;
+  --surface: #FFFFFF;
+  --ink: #12202B;
+  --muted: #586976;
+  --line: #D3DBE1;
+  --accent: #0A6C8B;
+  --on-accent: #FFFFFF;
+  --accent-soft: #DDEFF4;
+  --hit: #F5B301;
+  --on-hit: #2A1D00;
+  --seat: #E6ECF0;
+  --danger: #A32A2A;
+  --ok: #17693A;
+  --font-display: "Space Grotesk", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0D151B; --surface: #15202A; --ink: #E5EDF2; --muted: #8FA2B0; --line: #26363F;
+    --accent: #5CC8E6; --on-accent: #04222B; --accent-soft: #14323C; --hit: #FFC53D; --on-hit: #2A1D00;
+    --seat: #1F2D37; --danger: #FF8A8A; --ok: #6FD39A;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0D151B; --surface: #15202A; --ink: #E5EDF2; --muted: #8FA2B0; --line: #26363F;
+  --accent: #5CC8E6; --on-accent: #04222B; --accent-soft: #14323C; --hit: #FFC53D; --on-hit: #2A1D00;
+  --seat: #1F2D37; --danger: #FF8A8A; --ok: #6FD39A;
+  color-scheme: dark;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
+  padding-block: 24px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.app { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+.app > *, section > * { min-width: 0; }
+section { display: flex; flex-direction: column; gap: 16px; }
+
+.eyebrow { font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(28px, 7vw, 36px); line-height: 1.1; letter-spacing: -.02em; margin: 6px 0 4px; text-wrap: balance; }
+h2 { font-family: var(--font-display); font-weight: 700; font-size: 18px; margin: 0; }
+.sub { margin: 0; color: var(--muted); font-size: 14px; }
+
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--seat); border-radius: 10px; }
+.tab { border: 0; background: transparent; padding: 10px; border-radius: 7px; font-weight: 600; font-size: 14px; color: var(--muted); }
+.tab[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .14); }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+label.lbl { font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+.row > input { flex: 1 1 180px; min-width: 0; }
+.stack { display: flex; flex-direction: column; gap: 12px; }
+input[type="text"], input[type="password"], input[type="date"], select {
+  width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; font-size: 16px;
+}
+#reg { font-family: var(--font-mono); font-size: 20px; letter-spacing: .04em; }
+.hint { margin: 0; font-size: 13px; color: var(--muted); }
+.btn { border: 1px solid var(--line); background: var(--surface); padding: 11px 16px; border-radius: 8px; font-weight: 600; font-size: 14px; display: inline-block; text-align: center; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn.danger { color: var(--danger); }
+.btn[disabled] { opacity: .5; cursor: not-allowed; }
+.btn.sm { padding: 7px 12px; font-size: 13px; }
+
+.idle { margin: 0; padding: 18px; border: 1px dashed var(--line); border-radius: 12px; color: var(--muted); text-align: center; }
+.msg { margin: 0; padding: 12px 14px; border-radius: 10px; background: var(--accent-soft); font-size: 14px; }
+.msg.err { color: var(--danger); background: var(--surface); border: 1px solid var(--danger); }
+.msg.ok { color: var(--ok); background: var(--surface); border: 1px solid var(--ok); }
+
+.who { font-size: 13px; color: var(--muted); margin: 0; }
+.who b { font-family: var(--font-mono); color: var(--ink); font-weight: 500; font-size: 15px; }
+.res { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.res-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
+.res-head .dt { font-family: var(--font-display); font-weight: 700; font-size: 17px; }
+.res-head .ses { font-size: 13px; color: var(--muted); }
+.tag { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); }
+.tag.done { background: var(--seat); color: var(--muted); }
+.spot { padding: 14px 16px; border-radius: 10px; background: var(--hit); color: var(--on-hit); display: flex; flex-direction: column; gap: 2px; }
+.spot .k { font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; opacity: .8; }
+.spot .v { font-family: var(--font-mono); font-weight: 500; font-size: clamp(32px, 10vw, 42px); line-height: 1.1; overflow-wrap: anywhere; }
+.facts { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.facts div { min-width: 0; }
+.facts dt { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.facts dd { margin: 2px 0 0; font-size: 15px; font-weight: 500; overflow-wrap: anywhere; }
+.mono { font-family: var(--font-mono); }
+.note { margin: 0; font-size: 13px; color: var(--muted); }
+.foot { margin: 0; font-size: 12px; color: var(--muted); }
+
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.fld { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+input[type="file"] { display: none; }
+.tblwrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+.tbl { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 640px; }
+.tbl th, .tbl td { padding: 8px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.tbl th { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); background: var(--seat); white-space: nowrap; }
+.tbl tr:last-child td { border-bottom: 0; }
+.tbl td.pre { white-space: pre-line; font-family: var(--font-mono); font-size: 12px; }
+.tbl td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.warn { margin: 0; padding-left: 18px; font-size: 13px; color: var(--danger); }
+.sess { display: flex; flex-direction: column; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.sess:last-child { border-bottom: 0; padding-bottom: 0; }
+.sess-top { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: center; }
+.sess-top b { font-weight: 600; }
+.sess-top span { font-size: 13px; color: var(--muted); display: block; }
+
+/* ================= Polish and motion ================= */
+:root {
+  --shadow: 0 1px 2px rgba(18, 32, 43, .06), 0 10px 26px -14px rgba(18, 32, 43, .22);
+  --shadow-lg: 0 2px 4px rgba(18, 32, 43, .08), 0 18px 34px -14px rgba(18, 32, 43, .32);
+  --ease: cubic-bezier(.2, .7, .2, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 10px 26px -14px rgba(0, 0, 0, .65); --shadow-lg: 0 2px 4px rgba(0, 0, 0, .4), 0 18px 34px -14px rgba(0, 0, 0, .8); }
+}
+:root[data-theme="dark"] { --shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 10px 26px -14px rgba(0, 0, 0, .65); --shadow-lg: 0 2px 4px rgba(0, 0, 0, .4), 0 18px 34px -14px rgba(0, 0, 0, .8); }
+
+body {
+  background-color: var(--bg);
+  background-image: radial-gradient(900px 340px at 50% -140px, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%);
+  background-repeat: no-repeat;
+}
+
+/* Header */
+header { position: relative; }
+header .eyebrow { display: flex; align-items: center; gap: 8px; }
+header .eyebrow::before {
+  content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ok);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 55%, transparent);
+  animation: pulse 2.4s ease-out infinite;
+}
+header h1 { letter-spacing: -.025em; }
+header::after {
+  content: ""; display: block; height: 3px; width: 64px; margin-top: 14px; border-radius: 3px;
+  background: linear-gradient(90deg, var(--accent), var(--hit));
+  transform-origin: left; animation: grow .8s .35s var(--ease) backwards;
+}
+
+/* Page load: sections rise in one after another */
+.app > *:not(section), .app > section:not([hidden]) > * { animation: rise .6s var(--ease) backwards; animation-delay: var(--d, 0s); }
+.app > :nth-child(2), .app > section > :nth-child(1) { --d: .06s; }
+.app > :nth-child(3), .app > section > :nth-child(2) { --d: .12s; }
+.app > :nth-child(4), .app > section > :nth-child(3) { --d: .18s; }
+.app > :nth-child(5), .app > section > :nth-child(4) { --d: .24s; }
+.app > :nth-child(6), .app > section > :nth-child(5) { --d: .30s; }
+.app > :nth-child(n+7), .app > section > :nth-child(n+6) { --d: .36s; }
+
+/* Cards */
+.card, .res { box-shadow: var(--shadow); transition: box-shadow .25s var(--ease), border-color .25s var(--ease), transform .25s var(--ease); }
+.card:hover { border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
+#lookup { box-shadow: var(--shadow-lg); border-color: color-mix(in srgb, var(--accent) 22%, var(--line)); }
+
+/* Search results */
+.who { animation: fade .4s .05s var(--ease) backwards; }
+.res { animation: pop .55s var(--ease) backwards; }
+.res:nth-of-type(2) { animation-delay: .09s; }
+.res:nth-of-type(3) { animation-delay: .18s; }
+.res:nth-of-type(4) { animation-delay: .27s; }
+.res:nth-of-type(n+5) { animation-delay: .36s; }
+.res:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+.res-head .dt { letter-spacing: -.01em; }
+.tag { display: inline-flex; align-items: center; gap: 6px; border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); }
+.tag:not(.done)::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: blink 1.8s ease-in-out infinite; }
+.tag.done { border-color: var(--line); }
+.spot {
+  position: relative; overflow: hidden;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--hit) 78%, #fff), var(--hit) 55%, color-mix(in srgb, var(--hit) 88%, #000));
+  box-shadow: 0 10px 22px -12px color-mix(in srgb, var(--hit) 90%, transparent), inset 0 1px 0 rgba(255, 255, 255, .45);
+}
+.spot::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .55) 50%, transparent 65%);
+  transform: translateX(-130%); animation: shine 1.3s .55s ease-out 1 forwards;
+}
+.spot .v { letter-spacing: .03em; }
+.facts div { padding-left: 10px; border-left: 2px solid color-mix(in srgb, var(--accent) 30%, var(--line)); }
+
+/* Messages */
+.msg { animation: rise .45s var(--ease) backwards; }
+.msg.err { animation: rise .45s var(--ease) backwards, shake .45s .1s ease-in-out; }
+.idle { animation: fade .6s var(--ease) backwards; background: color-mix(in srgb, var(--surface) 55%, transparent); }
+
+/* Controls */
+button, .btn, input, select { transition: transform .15s var(--ease), box-shadow .2s var(--ease), background-color .2s, border-color .2s, color .2s; }
+input[type="text"]:focus, input[type="password"]:focus, input[type="date"]:focus, select:focus {
+  outline: none; border-color: var(--accent); background: var(--surface);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.btn:hover { transform: translateY(-1px); box-shadow: 0 6px 14px -8px rgba(18, 32, 43, .45); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.btn:active { transform: translateY(0) scale(.97); box-shadow: none; }
+.btn.primary { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 86%, #fff), var(--accent)); box-shadow: 0 6px 14px -8px color-mix(in srgb, var(--accent) 80%, transparent), inset 0 1px 0 rgba(255, 255, 255, .22); }
+.btn.primary:hover { box-shadow: 0 10px 20px -10px color-mix(in srgb, var(--accent) 90%, transparent), inset 0 1px 0 rgba(255, 255, 255, .22); border-color: var(--accent); }
+.btn.danger:hover { background: color-mix(in srgb, var(--danger) 10%, var(--surface)); border-color: var(--danger); }
+.btn[disabled] { transform: none; box-shadow: none; }
+a.btn { text-decoration: none; color: var(--ink); }
+a.btn.primary { color: var(--on-accent); }
+
+/* Tables and lists (admin) */
+.tblwrap { box-shadow: var(--shadow); }
+.tbl tbody tr { transition: background-color .15s; }
+.tbl tbody tr:hover td { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.tbl tbody tr { animation: fade .4s backwards; }
+.sess { transition: background-color .2s; }
+#preview .card, #sessions .tblwrap { animation: pop .5s var(--ease) backwards; }
+
+/* Keyframes */
+@keyframes rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes pop { from { opacity: 0; transform: translateY(14px) scale(.975); } to { opacity: 1; transform: none; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes shine { to { transform: translateX(130%); } }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 55%, transparent); } 70%, 100% { box-shadow: 0 0 0 8px transparent; } }
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+@keyframes shake { 0%, 100% { translate: 0; } 25% { translate: -5px; } 75% { translate: 5px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+}
+
+/* ================= Bolder type and richer boxes ================= */
+body::before {
+  content: ""; position: fixed; inset: -10%; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(420px 320px at 12% 16%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%),
+    radial-gradient(380px 300px at 90% 72%, color-mix(in srgb, var(--hit) 12%, transparent), transparent 70%);
+  animation: drift 18s ease-in-out infinite alternate;
+}
+
+/* Type */
+header h1 {
+  font-size: clamp(32px, 9vw, 48px); font-weight: 700; letter-spacing: -.035em; line-height: 1.02;
+  background: linear-gradient(95deg, var(--ink) 30%, var(--accent));
+  -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
+}
+h2 { font-size: 20px; font-weight: 700; letter-spacing: -.015em; }
+.eyebrow { font-weight: 700; letter-spacing: .16em; }
+label.lbl { font-weight: 700; letter-spacing: .1em; color: var(--ink); }
+.sub { font-weight: 500; }
+.res-head .dt { font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
+.res-head .ses { font-weight: 500; }
+.facts dt { font-weight: 700; letter-spacing: .12em; }
+.facts dd { font-weight: 700; font-size: 16px; }
+.tag { font-weight: 700; letter-spacing: .02em; }
+.who b { font-weight: 700; }
+.idle { font-weight: 600; }
+.btn { font-weight: 700; letter-spacing: .01em; }
+.tbl th { font-weight: 700; color: var(--ink); }
+.sess-top b { font-weight: 700; }
+
+/* Search box: flowing gradient border */
+#lookup {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    linear-gradient(110deg, var(--accent), var(--hit), var(--accent), var(--hit)) border-box;
+  background-size: 100% 100%, 300% 100%;
+  animation: rise .6s var(--ease) backwards, flow 7s linear infinite;
+}
+#reg { font-weight: 700; font-size: 22px; }
+
+/* Cursor spotlight inside boxes */
+.card, .res { position: relative; }
+.card::before, .res::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .3s;
+  background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--accent) 15%, transparent), transparent 70%);
+}
+.card:hover::before, .res:hover::before { opacity: 1; }
+.res:hover { box-shadow: var(--shadow-lg), 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent); }
+
+/* Hall number panel */
+.spot { animation: glow 3.2s ease-in-out infinite; }
+.spot .k { font-weight: 700; letter-spacing: .16em; opacity: .85; }
+.spot .v { font-family: var(--font-mono); font-weight: 700; font-size: clamp(38px, 12vw, 54px); letter-spacing: .04em; text-shadow: 0 2px 0 rgba(255, 255, 255, .35); }
+
+/* Fact tiles */
+.facts div { transition: transform .2s var(--ease), border-color .2s; }
+.facts div:hover { transform: translateX(4px); border-left-color: var(--accent); }
+
+/* Buttons: sweep of light on hover */
+.btn { position: relative; overflow: hidden; }
+.btn::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; transform: translateX(-120%);
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .35) 50%, transparent 65%);
+}
+.btn:hover::after { transform: translateX(120%); transition: transform .7s var(--ease); }
+.btn.primary { text-shadow: 0 1px 0 rgba(0, 0, 0, .18); }
+
+@keyframes flow { to { background-position: 0 0, 300% 0; } }
+@keyframes glow { 0%, 100% { box-shadow: 0 10px 22px -12px color-mix(in srgb, var(--hit) 90%, transparent), inset 0 1px 0 rgba(255, 255, 255, .45); } 50% { box-shadow: 0 14px 34px -8px color-mix(in srgb, var(--hit) 100%, transparent), inset 0 1px 0 rgba(255, 255, 255, .45); } }
+@keyframes drift { from { transform: translate3d(-2%, -1%, 0); } to { transform: translate3d(2%, 2%, 0); } }
+
+/* ================= Good-luck message (appears 15 seconds after a result) ================= */
+.wish {
+  position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center;
+  padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  background: color-mix(in srgb, var(--ink) 50%, transparent);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  animation: fade .3s both;
+}
+.wish.out { opacity: 0; transition: opacity .25s; }
+.wish-confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.wish-confetti i { position: absolute; top: -16px; width: 8px; height: 14px; border-radius: 2px; opacity: .9; animation: fall linear infinite; }
+.wish-card {
+  position: relative; width: 100%; max-width: 420px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px;
+  padding: 30px 22px 22px; border-radius: 20px; border: 2px solid transparent;
+  background: linear-gradient(var(--surface), var(--surface)) padding-box, linear-gradient(120deg, var(--accent), var(--hit), var(--accent)) border-box;
+  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .5);
+  animation: wishpop .65s var(--ease) both;
+}
+.wish-k { font-size: 11px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+.wish-card h2 {
+  margin: 0; font-size: clamp(36px, 11vw, 50px); font-weight: 700; letter-spacing: -.035em; line-height: 1;
+  background: linear-gradient(95deg, var(--ink) 25%, var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
+}
+.wish-s { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+.wish-q { margin: 10px 0 12px; font-size: 17px; line-height: 1.55; font-weight: 500; text-wrap: balance; }
+@keyframes fall { from { transform: translateY(-20px) rotate(0deg); } to { transform: translateY(110vh) rotate(540deg); } }
+@keyframes wishpop { from { opacity: 0; transform: translateY(32px) scale(.9); } 60% { transform: translateY(-4px) scale(1.02); } to { opacity: 1; transform: none; } }
+
+/* ================= Livelier good-luck popup ================= */
+.wish-card { background-size: 100% 100%, 300% 100%; animation: wishpop .65s var(--ease) both, flow 5s linear infinite; }
+.wish-card h2 { background: none; -webkit-background-clip: border-box; background-clip: border-box; color: var(--ink); -webkit-text-fill-color: currentColor; display: flex; flex-wrap: wrap; justify-content: center; }
+.wish-card h2 .b { color: var(--accent); }
+.wish-card h2 .l { display: inline-block; animation: letter .6s var(--ease) backwards, wave 2.2s ease-in-out infinite; animation-delay: calc(var(--i) * .05s + .15s), calc(var(--i) * .09s + 1s); }
+.wish-k { animation: rise .5s .1s var(--ease) backwards; }
+.wish-s { animation: rise .5s .6s var(--ease) backwards; }
+.wish-q { animation: rise .6s .8s var(--ease) backwards; }
+#wishX { animation: rise .5s 1s var(--ease) backwards, ring 1.8s 1.6s ease-out infinite; }
+.wish-confetti .st {
+  position: absolute; width: 16px; height: 16px; background: var(--hit);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  animation: twinkle 1.8s ease-in-out infinite;
+}
+@keyframes letter { from { opacity: 0; transform: translateY(26px) scale(.5) rotate(-10deg); } to { opacity: 1; transform: none; } }
+@keyframes wave { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-7px); } }
+@keyframes twinkle { 0%, 100% { opacity: 0; transform: scale(.2) rotate(0deg); } 50% { opacity: 1; transform: scale(1) rotate(90deg); } }
+@keyframes ring { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); } 70%, 100% { box-shadow: 0 0 0 14px transparent; } }
+
+/* Admin check mode */
+.chk { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); cursor: pointer; box-shadow: var(--shadow); transition: border-color .2s, background-color .2s; }
+.chk input { width: 22px; height: 22px; margin: 2px 0 0; flex: none; accent-color: var(--accent); cursor: pointer; }
+.chk span { font-size: 13px; color: var(--muted); }
+.chk b { display: block; font-size: 15px; font-weight: 700; color: var(--ink); }
+.chk:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+
+.scratch { position: relative; margin: 14px auto 6px; max-width: 420px; min-height: 190px; border-radius: 14px; overflow: hidden; border: 2px solid var(--accent); box-shadow: 0 8px 22px rgba(0,0,0,.18); text-align: left; background: var(--card, var(--bg)); touch-action: none; }
+.scratch-under { padding: 14px 16px 16px; }
+.scratch-tag { font: 700 11px/1 'IBM Plex Mono', monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+.scratch-q { margin: 0 0 8px; font-size: 16px; font-weight: 800; line-height: 1.4; }
+.scratch-a { margin: 0; font-size: 14px; line-height: 1.5; font-weight: 500; }
+.scratch-a b { display: block; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--ok); margin-bottom: 2px; }
+.scratch-cv { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; transition: opacity .5s; touch-action: none; }
+.scratch:not(.done) { user-select: none; -webkit-user-select: none; }
+.scratch.done .scratch-cv { opacity: 0; pointer-events: none; }
+.scratch-skip { display: block; margin: 6px auto 10px; background: none; border: 0; color: inherit; opacity: .7; font: 500 12px Inter, sans-serif; text-decoration: underline; cursor: pointer; }
+.wish-card { max-height: 92vh; overflow-y: auto; }
+</style><div id="root"></div><script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script><script type="application/json" id="seat-data">{"title":"University of Madras Examinations, November-2026","centre":"1455/1456 · Tagore College of Arts and Science","updated":"2026-12-07T10:05:24.288Z","sessions":[{"date":"2026-12-08","ses":"FN","time":"10.00 AM – 1.00 PM","rows":[[1,"B.C.A.","220E3B","212303832, 212303858, 212303880, 212305923, 212403847, 212403850, 212403860, 212403861, 212403868, 212403869, 212403874, 212403881-212403883, 212403889","","Main Block","Third Floor","TMBT02",15],[2,"B.C.A.","220E3B","212504125-212504139","","Main Block","Third Floor","TMBT03",15],[3,"B.C.A.","220E3B","212504140-212504148, 212504150-212504155","","Main Block","Third Floor","TMBT04",15],[4,"B.C.A.","220E3B","212504156, 212504157, 212504159-212504171","","Main Block","Third Floor","TMBT05",15],[5,"B.C.A.","220E3B","212504172-212504186","","Main Block","Third Floor","TMBT06",15],[6,"B.C.A.","220E3B","212504187-212504201","","Main Block","Third Floor","TMBT10",15],[7,"B.C.A.","220E3B","212504202-212504216","","Main Block","Third Floor","TMBT11",15],[8,"B.C.A.","220E3B","212504217-212504230","","Main Block","Third Floor","TMBT12",14],[9,"B.Sc.","225E3B","222308677, 222308686, 222308696, 222308697, 222308701-222308703, 222308757, 222407725-222407731","","New Block","First Floor","TNBF05",15],[10,"B.Sc.","225E3B","222407735-222407737, 222407741, 222407743, 222407746, 222407751, 222407755, 222407760, 222407773, 222407799, 222407809, 222407810, 222508045, 222508046","","New Block","First Floor","TNBF06",15],[11,"B.Sc.","225E3B","222508047, 222508049, 222508051-222508063","","New Block","First Floor","TNBF07",15],[12,"B.Sc.","225E3B","222508064, 222508066-222508078, 222508080","","Main Block","Third Floor","TMBT02",15],[13,"B.Sc.","225E3B","222508081-222508095","","Main Block","Third Floor","TMBT03",15],[14,"B.Sc.","225E3B","222508096-222508110","","Main Block","Third Floor","TMBT04",15],[15,"B.Sc.","225E3B","222508112-222508126","","Main Block","Third Floor","TMBT05",15],[16,"B.Sc.","225E3B","222508127-222508141","","Main Block","Third Floor","TMBT06",15],[17,"B.Sc.","225E3B","222508142-222508146","","Main Block","Third Floor","TMBT12",5],[18,"B.Sc.","227E3B","222308827, 222308841, 222308843, 222308846, 222508197-222508205, 222508208, 222508209","","New Block","First Floor","TNBF05",15],[19,"B.Sc.","227E3B","222508210-222508216, 222508218-222508225","","New Block","First Floor","TNBF06",15],[20,"B.Sc.","227E3B","222508226-222508240","","New Block","First Floor","TNBF07",15],[21,"B.Sc.","227E3B","222508241-222508246","","Main Block","Third Floor","TMBT12",6],[22,"B.C.A.","SZ34A","212204473, 212204481, 212204488, 212204496, 212204507, 212204511","","Main Block","Third Floor","TMBT11",6],[23,"B.Sc.","225E3B","222308866-222308869, 222308871, 222308877, 222308883, 222308884, 222308887, 222308888, 222308897, 222407915, 222407921, 222407923, 222407924","","Main Block","Third Floor","TMBT10",15],[24,"B.Sc.","225E3B","222407925, 222407928, 222407929, 222411585","","Main Block","Third Floor","TMBT11",4]]}],"admin":{"u":"admin","s":"9ac9c7860d208da8b99ef060c6650992","h":"94ae8c219ed7f13d89728bc748b2e992f8277f5aca3a2c4b1e80850ad91b13ad"}}</script><script id="app-script">
+(function () {
+  'use strict';
+
+  /* Pieces of the page that the saved copy must repeat exactly. */
+  var HEAD = '<title>Exam Hall Finder</title>' +
+    '<meta name="claude:viewport-fit-sides" content="cover">' +
+    '<link rel="preconnect" href="https://fonts.googleapis.com">' +
+    '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' +
+    '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;700&family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap">';
+  var LIBS = '<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"><\/script>';
+
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  var DATA = JSON.parse($('seat-data').textContent);
+  var ui = { check: false, tab: 'find', canEdit: false, unlocked: false, fails: 0, lockUntil: 0, resetAsk: false, draft: null, confirm: null, open: null };
+
+  /* ---------- rows and register numbers ---------- */
+  function rowObj(a) {
+    return { n: a[0], d: a[1], s: a[2], f: String(a[3] == null ? '' : a[3]), t: String(a[4] == null ? '' : a[4]), b: a[5], fl: a[6], h: a[7], c: a[8] };
+  }
+
+  function grab(s) {
+    s = String(s == null ? '' : s);
+    var rngs = [];
+    s = s.replace(/(\d{6,})\s*[-–—]\s*(\d{6,})/g, function (_, a, b) { rngs.push([+a, +b]); return ' '; });
+    return { nums: (s.match(/\d{6,}/g) || []).map(Number), rngs: rngs };
+  }
+
+  /* One printed range, plus any extra single numbers written in the From or To cell. */
+  function parseRegs(f, t) {
+    var F = grab(f), T = grab(t), ranges = F.rngs.concat(T.rngs), singles;
+    if (T.nums.length) {
+      if (F.nums.length) {
+        var lo = F.nums[F.nums.length - 1], hi = T.nums[0];
+        ranges.push([Math.min(lo, hi), Math.max(lo, hi)]);
+        singles = F.nums.slice(0, -1).concat(T.nums.slice(1));
+      } else singles = T.nums;
+    } else singles = F.nums;
+    return { ranges: ranges, singles: singles };
+  }
+
+  function sessKey(se) { return se.date + '|' + se.ses; }
+  /* Order: by date, and forenoon before afternoon. */
+  function ordKey(se) { return se.date + '|' + (se.ses === 'AN' ? '1' : '0'); }
+  function cmpSess(a, b) { return ordKey(a) < ordKey(b) ? -1 : ordKey(a) > ordKey(b) ? 1 : 0; }
+
+  /* Single numbers win, then exact range ends, then the narrowest range that contains the number. */
+  function lookup(num) {
+    var out = [];
+    DATA.sessions.forEach(function (se) {
+      if (!checkOn() && !sessLive(se)) return; /* only today's running or coming exam is shown */
+      var singles = [], ends = [], inner = [];
+      se.rows.forEach(function (a) {
+        var r = rowObj(a), p = parseRegs(r.f, r.t);
+        if (p.singles.indexOf(num) >= 0) singles.push({ r: r, w: 0 });
+        p.ranges.forEach(function (g) {
+          if (num === g[0] || num === g[1]) ends.push({ r: r, w: g[1] - g[0] });
+          else if (num > g[0] && num < g[1]) inner.push({ r: r, w: g[1] - g[0] });
+        });
+      });
+      var best = null, amb = false;
+      if (singles.length) best = singles;
+      else if (ends.length) best = ends;
+      else if (inner.length) {
+        inner.sort(function (x, y) { return x.w - y.w; });
+        best = [inner[0]];
+        amb = inner.some(function (x) { return x.r.h !== inner[0].r.h; });
+      }
+      if (best) {
+        var seen = {}, rows = [];
+        best.forEach(function (x) { if (!seen[x.r.n + '|' + x.r.h]) { seen[x.r.n + '|' + x.r.h] = 1; rows.push(x.r); } });
+        out.push({ se: se, rows: rows, amb: amb });
+      }
+    });
+    out.sort(function (a, b) { return cmpSess(a.se, b.se); });
+    return (checkOn() || !LIMIT_TO_EXAM_TIME) ? out : out.slice(0, 1); /* only the current or next exam of the day */
+  }
+
+  /* ---------- dates ---------- */
+  function ymd(s) { var p = s.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); }
+  function fmtDate(s) { return ymd(s).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }); }
+  function daysTo(s) { var t = new Date(); t.setHours(0, 0, 0, 0); return Math.round((ymd(s) - t) / 864e5); }
+  function sesName(se) { return se.ses === 'AN' ? 'Afternoon' : 'Forenoon'; }
+  function sesLabel(se) { return sesName(se) + (se.time ? ' (' + se.time + ')' : ''); }
+  function todayISO() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function total(rows) { return rows.reduce(function (s, a) { return s + (parseInt(a[8], 10) || 0); }, 0); }
+
+  /* A session ends at the last time in its Timing text (India time). Without one: 1 PM forenoon, 5 PM afternoon. */
+  function sessEnd(se) {
+    var h = se.ses === 'AN' ? 17 : 13, m = 0;
+    var all = String(se.time || '').match(/\d{1,2}\s*[.:]\s*\d{2}\s*[AaPp]\.?[Mm]/g);
+    if (all) {
+      var t = all[all.length - 1].match(/(\d{1,2})\s*[.:]\s*(\d{2})\s*([AaPp])/);
+      h = (+t[1]) % 12 + (t[3].toLowerCase() === 'p' ? 12 : 0); m = +t[2];
+    }
+    return Date.parse(se.date + 'T' + String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':00+05:30');
+  }
+  function sessOver(se) { var e = sessEnd(se); return !isNaN(e) && Date.now() >= e; }
+  function todayIST() { return new Date(Date.now() + 19800000).toISOString().slice(0, 10); }
+  function sessStart(se) {
+    var h = se.ses === 'AN' ? 14 : 10, m = 0;
+    var t = String(se.time || '').match(/(\d{1,2})\s*[.:]\s*(\d{2})\s*([AaPp])\.?[Mm]/);
+    if (t) { h = (+t[1]) % 12 + (t[3].toLowerCase() === 'p' ? 12 : 0); m = +t[2]; }
+    return Date.parse(se.date + 'T' + String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':00+05:30');
+  }
+  /* false = students can look up their hall at any date and time. Set to true to show only the exam running today, and the admin Check mode box appears. */
+  var LIMIT_TO_EXAM_TIME = false;
+  function sessLive(se) { return !LIMIT_TO_EXAM_TIME || (se.date === todayIST() && !sessOver(se)); }
+
+  /* ---------- shell ---------- */
+  function shell() {
+    $('root').innerHTML =
+      '<div class="app">' +
+      '<header><div class="eyebrow" id="eTitle"></div><h1>Find your exam hall</h1><p class="sub" id="eCentre"></p></header>' +
+      '<section id="pFind" role="tabpanel">' +
+      '<form id="lookup" class="card" novalidate>' +
+      '<label class="lbl" for="reg">Register number</label>' +
+      '<div class="row"><input id="reg" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="Register number">' +
+      '<button class="btn primary" type="submit">Find my hall</button></div>' +
+      '<p class="hint">Use the register number printed on your hall ticket.</p></form>' +
+      '<div id="out" aria-live="polite" style="display:flex;flex-direction:column;gap:14px"></div>' +
+      '<p class="foot" id="foot"></p></section>' +
+      '<section id="pAdmin" role="tabpanel" hidden>' +
+      '<div class="sess-top"><span class="eyebrow">Staff area</span><button class="btn sm" type="button" data-tab="find">Student view</button></div>' +
+      '<p class="msg" id="aMsg" role="status" hidden></p>' +
+      '<div id="gate"></div>' +
+      '<div id="adminMain" hidden>' +
+      '<div class="sess-top"><h2>Admin</h2><button class="btn sm" id="signout" type="button">Sign out</button></div>' +
+      '<p class="msg err" id="roMsg" hidden>You are signed in as admin, but publishing needs the Claude account that owns this page. Sign in to Claude with that account to upload or remove lists.</p>' +
+      (LIMIT_TO_EXAM_TIME ? '<label class="chk" for="chkMode"><input type="checkbox" id="chkMode"><span><b>Check mode</b>Show every hall at any date and time, so you can check a list before the exam day. Only you see this. Students still see only the current exam of the day.</span></label>' : '') +
+      '<div class="card" id="upCard"><h2>Upload seating list</h2>' +
+      '<p class="hint">Choose your Excel file (.xlsx, .xls or .csv). It needs these columns: S.No, Degree &amp; Branch, Subject Code, Register From, Register To, Block, Floor, Hall Number, Total. The notice board layout with a two-line From and To heading also works. So does the seating layout with one register number per row, grouped by degree, with the hall number beside them. The date and session are then taken from the file name, for example 24.11.26_FN.xlsx. Uploading a list for a date and session that is already published replaces it.</p>' +
+      '<div class="grid2">' +
+      '<div class="fld"><label class="lbl" for="aDate">Exam date</label><input id="aDate" type="date"></div>' +
+      '<div class="fld"><label class="lbl" for="aSes">Session</label><select id="aSes"><option value="FN">Forenoon</option><option value="AN">Afternoon</option></select></div>' +
+      '<div class="fld"><label class="lbl" for="aTime">Timing</label><input id="aTime" type="text"></div>' +
+      '<div class="fld"><label class="lbl" for="aTitle">Examination name</label><input id="aTitle" type="text"></div>' +
+      '<div class="fld"><label class="lbl" for="aCentre">Centre code and name</label><input id="aCentre" type="text"></div></div>' +
+      '<div class="row"><label class="btn primary" for="file">Choose Excel file</label><input type="file" id="file" accept=".xlsx,.xls,.csv,text/csv"></div></div>' +
+      '<div id="preview"></div>' +
+      '<div class="card"><h2>Published lists</h2><div id="sessions"></div></div>' +
+      '<div class="card" id="credCard"></div></div></section></div>';
+  }
+
+  function fillHeader() {
+    $('eTitle').textContent = DATA.title || '';
+    $('eCentre').textContent = DATA.centre || '';
+    $('foot').textContent = DATA.updated
+      ? 'Last updated ' + new Date(DATA.updated).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+      : 'Notice board copy';
+  }
+
+  /* ---------- student view ---------- */
+  function idle(text) { $('out').innerHTML = '<p class="idle">' + text + '</p>'; }
+
+  /* Badge on a result: In progress / Starts at ... for today's exam. */
+  function checkOn() { return !!(ui.unlocked && ui.check); }
+
+  function tagFor(se, n) {
+    if (n < 0) return '<span class="tag done">Completed</span>';
+    if (n === 0) {
+      var st = se.start || (typeof sessStart === 'function' ? sessStart(se) : 0);
+      if (st && Date.now() >= st) return '<span class="tag">In progress</span>';
+      var first = String(se.time || '').split(/[–—-]/)[0].trim();
+      return '<span class="tag">' + (first ? 'Starts ' + esc(first) : 'Today') + '</span>';
+    }
+    return n === 1 ? '<span class="tag">Tomorrow</span>' : '<span class="tag">In ' + n + ' days</span>';
+  }
+
+  function resultHTML(num, found) {
+    var h = (checkOn() ? '<p class="msg">Admin check mode: showing every date and time. Students do not see this.</p>' : '') + '<p class="who">Register number <b>' + num + '</b></p>';
+    found.forEach(function (m) {
+      var n = daysTo(m.se.date);
+      var tag = tagFor(m.se, n);
+      m.rows.forEach(function (r) {
+        h += '<article class="res"><div class="res-head"><div><div class="dt">' + esc(fmtDate(m.se.date)) + '</div><div class="ses">' + esc(sesLabel(m.se)) + '</div></div>' + tag + '</div>' +
+          '<div class="spot"><span class="k">Hall number</span><span class="v">' + esc(r.h) + '</span></div>' +
+          '<dl class="facts"><div><dt>Block</dt><dd>' + esc(r.b || '-') + '</dd></div><div><dt>Floor</dt><dd>' + esc(r.fl || '-') + '</dd></div>' +
+          '<div><dt>Degree &amp; branch</dt><dd>' + esc(r.d || '-') + '</dd></div><div><dt>Subject code</dt><dd class="mono">' + esc(r.s || '-') + '</dd></div></dl>' +
+          (m.amb ? '<p class="note">This register number falls in more than one printed range. Confirm the hall on the notice board before the exam.</p>' : '') +
+          '</article>';
+      });
+    });
+    return h;
+  }
+
+  /* Hall number "decodes" into place when a result appears. */
+  /* Soft light that follows the cursor inside boxes. */
+  document.addEventListener('pointermove', function (e) {
+    var t = e.target.closest ? e.target.closest('.res,.card') : null;
+    if (!t) return;
+    var r = t.getBoundingClientRect();
+    t.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+    t.style.setProperty('--my', (e.clientY - r.top) + 'px');
+  });
+
+  function flair() {
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var pool = 'ABCDEFGHJKLMNPRSTUVWXYZ23456789';
+    Array.prototype.forEach.call(document.querySelectorAll('#out .spot .v'), function (el, k) {
+      var fin = el.textContent, start = null, delay = 150 + k * 120, dur = 700;
+      el.setAttribute('aria-label', fin);
+      function draw(n) {
+        var s = '';
+        for (var i = 0; i < fin.length; i++) s += (i < n || fin.charAt(i) === ' ') ? fin.charAt(i) : pool.charAt(Math.floor(Math.random() * pool.length));
+        el.textContent = s;
+      }
+      function frame(ts) {
+        if (start === null) start = ts;
+        var p = (ts - start - delay) / dur;
+        if (p >= 1) { el.textContent = fin; return; }
+        draw(p < 0 ? 0 : Math.floor(p * fin.length));
+        requestAnimationFrame(frame);
+      }
+      draw(0);
+      requestAnimationFrame(frame);
+      setTimeout(function () { el.textContent = fin; }, delay + dur + 250);
+    });
+  }
+
+  /* Good-luck message: pops up 3 seconds after a hall is shown. */
+  var wishTimer = null, lastQuote = -1;
+  var QUOTES = [
+    'You have prepared for this. Trust your work and write with a calm mind.',
+    'Every page you studied is a step toward today. Take the next step with confidence.',
+    'Read each question slowly, take a breath, and begin with what you know best.',
+    'Hard work done quietly shows itself on the answer sheet.',
+    'Do not fear the paper. You are more ready than you think.',
+    'Small efforts every day add up. Today they all come together.',
+    'Stay focused, be kind to yourself, and give it your best.'
+  ];
+  /* ---------- Scratch card: a revision question and answer, chosen by the student's paper ---------- */
+  /* Exact questions for one paper go here, using the subject code from the Excel file, for example:
+     '246C3B': [{ q: "Question text", a: "Answer text" }]  */
+  var QA_BY_CODE = {};
+  /* Programme is taken from the Degree column of the Excel file. */
+  var QA_PROGRAMMES = {};
+  var QA_BANKS = {
+    com: [
+      { q: "Define a contract and state its essentials.", a: "A contract is an agreement enforceable by law (Indian Contract Act, 1872, Sec. 2(h)). Essentials: offer and acceptance, intention to create legal relations, lawful consideration, capacity of the parties, free consent, lawful object, and certainty and possibility of performance." },
+      { q: "Define partnership.", a: "Under the Indian Partnership Act, 1932 (Sec. 4), partnership is the relation between persons who have agreed to share the profits of a business carried on by all or any of them acting for all." },
+      { q: "State the three golden rules of accounting.", a: "Personal account: debit the receiver, credit the giver. Real account: debit what comes in, credit what goes out. Nominal account: debit expenses and losses, credit incomes and gains." },
+      { q: "How is depreciation calculated under the straight line method?", a: "Annual depreciation = (Cost of the asset - Scrap value) / Estimated life in years. The same amount is charged every year." },
+      { q: "What is GST? Name its components.", a: "Goods and Services Tax is a destination-based, multi-stage indirect tax on the supply of goods and services, with credit for input tax. Components: CGST and SGST/UTGST on intra-state supply, and IGST on inter-state supply." },
+      { q: "Differentiate a trial balance from a balance sheet.", a: "A trial balance lists all ledger balances to check that total debits equal total credits. A balance sheet shows assets, liabilities and capital on a given date to present the financial position." },
+      { q: "What is a bill of exchange?", a: "A written, signed, unconditional order by the drawer directing the drawee to pay a certain sum to, or to the order of, the payee (Negotiable Instruments Act, 1881, Sec. 5). It has three parties: drawer, drawee and payee." }
+    ],
+    accfin: [
+      { q: "State the formula for the break-even point.", a: "Break-even point (units) = Fixed cost / Contribution per unit, where Contribution per unit = Selling price - Variable cost per unit. Break-even sales value = Fixed cost / P/V ratio." },
+      { q: "What is cost accounting? State its objectives.", a: "Cost accounting is the classification, recording, allocation and control of costs. Its objectives are to find the cost of products and services, control costs, and help in pricing and decision making." },
+      { q: "Differentiate FIFO from LIFO.", a: "FIFO issues materials at the price of the oldest stock first. LIFO issues them at the price of the latest purchase first. When prices rise, FIFO shows a lower cost of materials used and a higher profit." },
+      { q: "Differentiate a share from a debenture.", a: "A share is ownership capital that earns a dividend and carries voting rights. A debenture is loan capital that earns fixed interest, carries no voting rights, and makes the holder a creditor." },
+      { q: "Write the current ratio and the quick ratio.", a: "Current ratio = Current assets / Current liabilities (ideal about 2:1). Quick ratio = (Current assets - Inventory - Prepaid expenses) / Current liabilities (ideal about 1:1)." },
+      { q: "What is working capital?", a: "Gross working capital is the total of current assets. Net working capital = Current assets - Current liabilities." }
+    ],
+    bank: [
+      { q: "Define banking under the Banking Regulation Act, 1949.", a: "Banking means accepting, for the purpose of lending or investment, deposits of money from the public, repayable on demand or otherwise, and withdrawable by cheque, draft, order or otherwise (Sec. 5(b))." },
+      { q: "Differentiate CRR from SLR.", a: "CRR is the share of a bank's net demand and time liabilities that it must keep as cash with the RBI. SLR is the share that it must keep with itself in liquid assets such as cash, gold and government securities." },
+      { q: "Name the types of bank deposit accounts.", a: "Savings account, current account, fixed (term) deposit and recurring deposit." },
+      { q: "What is the crossing of a cheque?", a: "A crossed cheque is payable only through a bank and not in cash over the counter. General crossing: two parallel transverse lines. Special crossing: the name of a particular bank written between the lines." },
+      { q: "What is KYC and why is it required?", a: "Know Your Customer is the verification of a customer's identity and address by the bank. It helps prevent fraud, money laundering and misuse of accounts." },
+      { q: "Name any four functions of the Reserve Bank of India.", a: "Issues currency notes, acts as banker to the government, acts as banker to banks, controls credit, and keeps and manages foreign exchange reserves." }
+    ],
+    comca: [
+      { q: "What is a DBMS? State its advantages.", a: "A Database Management System is software to create, store and manage data. Advantages: less redundancy, data integrity, security, data sharing and easy backup." },
+      { q: "What is a primary key?", a: "A field or set of fields that uniquely identifies each record in a table. It cannot be duplicate and cannot be null." },
+      { q: "Differentiate RAM from ROM.", a: "RAM is temporary, volatile memory that holds data and programs in use. ROM is permanent, non-volatile memory that keeps its contents without power, such as start-up instructions." },
+      { q: "Write the syntax of VLOOKUP.", a: "VLOOKUP(lookup_value, table_array, col_index_num, [range_lookup]). It searches the first column of a table and returns a value from the column number you give." },
+      { q: "Differentiate relative and absolute cell references.", a: "A relative reference (A1) changes when the formula is copied. An absolute reference ($A$1) stays fixed." },
+      { q: "What is an operating system?", a: "System software that manages the hardware and runs other programs. Functions: process, memory, file and device management, and security. Examples: Windows, Linux, Android." }
+    ],
+    bba: [
+      { q: "Name the four functions of management.", a: "Planning, organising, directing (leading) and controlling." },
+      { q: "State Maslow's hierarchy of needs.", a: "From the bottom: physiological needs, safety needs, social needs, esteem needs and self-actualisation." },
+      { q: "What is SWOT analysis?", a: "A tool to study an organisation's internal Strengths and Weaknesses and the external Opportunities and Threats, used in strategic planning." },
+      { q: "What are the 4 Ps of the marketing mix?", a: "Product, Price, Place and Promotion. For services, People, Process and Physical evidence are added to make 7 Ps." },
+      { q: "Name any five of Fayol's principles of management.", a: "Division of work, authority and responsibility, discipline, unity of command, unity of direction, remuneration, scalar chain, equity and esprit de corps." },
+      { q: "What is span of control?", a: "The number of subordinates a manager can effectively supervise. A narrow span gives close supervision; a wide span gives more freedom to subordinates." }
+    ],
+    bca: [
+      { q: "Differentiate a compiler from an interpreter.", a: "A compiler translates the whole program into machine code before it runs, and reports errors together. An interpreter translates and runs the program line by line, stopping at the first error." },
+      { q: "What is normalization?", a: "Organising tables in a relational database to reduce redundancy and anomalies. 1NF: atomic values. 2NF: no partial dependency. 3NF: no transitive dependency." },
+      { q: "Differentiate a stack from a queue.", a: "A stack follows LIFO: push and pop happen at the top. A queue follows FIFO: insertion at the rear, deletion at the front." },
+      { q: "State the four pillars of object oriented programming.", a: "Encapsulation, inheritance, polymorphism and abstraction." },
+      { q: "Differentiate a primary key from a foreign key.", a: "A primary key uniquely identifies a record in its own table. A foreign key is a field that refers to the primary key of another table to link the two." },
+      { q: "State the functions of an operating system.", a: "Process management, memory management, file management, device management and security." }
+    ],
+    sci: [
+      { q: "Differentiate accuracy from precision.", a: "Accuracy is how close a measurement is to the true value. Precision is how close repeated measurements are to each other." },
+      { q: "Name the seven SI base units.", a: "Metre (length), kilogram (mass), second (time), ampere (electric current), kelvin (temperature), mole (amount of substance) and candela (luminous intensity)." },
+      { q: "Define pH.", a: "pH = -log10 [H+]. A value below 7 is acidic, 7 is neutral and above 7 is basic." },
+      { q: "What is a hypothesis?", a: "A testable, proposed explanation for an observation. It is accepted or rejected after experiments, and a well-tested explanation can grow into a theory." }
+    ],
+    vc: [
+      { q: "What is the rule of thirds?", a: "Divide the frame into a 3 x 3 grid and place the subject on a line or at an intersection. This gives a balanced and interesting composition." },
+      { q: "Differentiate RGB from CMYK.", a: "RGB is an additive colour model used on screens. CMYK is a subtractive colour model used in printing." },
+      { q: "Explain three-point lighting.", a: "Key light gives the main illumination, fill light softens the shadows made by the key, and back light separates the subject from the background." },
+      { q: "Name the basic types of camera shots.", a: "Long shot, medium shot and close-up, with the extreme long shot and extreme close-up at either end." }
+    ],
+    tips: [
+      { q: "How should you use the first 10 minutes in the exam hall?", a: "Read the whole question paper, mark the questions you know best, and plan the time for each section before you start writing." },
+      { q: "How can you score well in a long answer?", a: "Start with a short definition, write in points under headings, add a simple example or diagram, and end with a one-line conclusion." },
+      { q: "What should you check before you leave?", a: "Your register number, the question numbers, that no question is left blank, and any answers you can improve in the last few minutes." }
+    ]
+  };
+  var lastQA = '';
+  function pickQA(found) {
+    var r = found && found[0] && found[0].rows && found[0].rows[0];
+    var code = r ? String(r.s || '').trim().toUpperCase() : '', deg = r ? String(r.d || '') : '';
+    var list = QA_BY_CODE[code];
+    if (!list) {
+      var key = QA_PROGRAMMES[code.slice(0, 3)] || '';
+      if (!key) {
+        if (/b\.?\s*com/i.test(deg)) key = 'com';
+        else if (/bba/i.test(deg)) key = 'bba';
+        else if (/b\.?\s*c\.?\s*a/i.test(deg)) key = 'bca';
+        else if (/v\.?\s*c/i.test(deg)) key = 'vc';
+        else if (/b\.?\s*sc/i.test(deg)) key = 'sci';
+        else key = 'tips';
+      }
+      list = QA_BANKS[key];
+    }
+    var item, n = 0;
+    do { item = list[Math.floor(Math.random() * list.length)]; n++; } while (item.q === lastQA && list.length > 1 && n < 12);
+    lastQA = item.q;
+    return { q: item.q, a: item.a, code: code };
+  }
+
+  function scratchHTML(qa) {
+    return '<div class="scratch" id="scratch"><div class="scratch-under"><div class="scratch-tag">Revision question' + (qa.code ? ' · ' + esc(qa.code) : '') + '</div>' +
+      '<p class="scratch-q">' + esc(qa.q) + '</p><p class="scratch-a"><b>Answer</b>' + esc(qa.a) + '</p></div>' +
+      '<canvas class="scratch-cv" id="scratchCv" aria-hidden="true"></canvas></div>' +
+      '<button class="scratch-skip" id="scratchSkip" type="button">Tap to reveal without scratching</button>';
+  }
+
+  /* Silver coat on a canvas. Scratching erases it; once about half is gone the rest fades away. */
+  function initScratch(root) {
+    var box = root.querySelector('#scratch'), cv = root.querySelector('#scratchCv'), skip = root.querySelector('#scratchSkip');
+    if (!box || !cv) return null;
+    var ctx = null, drawing = false, last = null, touched = false, done = false, timer = null, ro = null;
+
+    function paint() {
+      var w = cv.clientWidth, h = cv.clientHeight, dpr = window.devicePixelRatio || 1;
+      if (!w || !h) return;
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+      ctx = cv.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.globalCompositeOperation = 'source-over';
+      var g = ctx.createLinearGradient(0, 0, w, h);
+      g.addColorStop(0, '#c4ccd3'); g.addColorStop(0.45, '#eef1f3'); g.addColorStop(1, '#98a3ad');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      for (var i = 0; i < 180; i++) {
+        ctx.fillStyle = 'rgba(255,255,255,' + (Math.random() * 0.55).toFixed(2) + ')';
+        ctx.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+      }
+      ctx.fillStyle = '#44515d'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = '700 16px Inter, system-ui, sans-serif'; ctx.fillText('SCRATCH HERE', w / 2, h / 2 - 10);
+      ctx.font = '500 12px Inter, system-ui, sans-serif'; ctx.fillText('to see a question and its answer', w / 2, h / 2 + 12);
+    }
+    function reveal() {
+      if (done) return;
+      done = true; box.classList.add('done');
+      if (skip) skip.hidden = true;
+    }
+    function cleared() {
+      var d = ctx.getImageData(0, 0, cv.width, cv.height).data, n = 0, hit = 0;
+      for (var p = 3; p < d.length; p += 96) { n++; if (d[p] < 40) hit++; }
+      return n ? hit / n : 0;
+    }
+    function check() { timer = null; if (!done && ctx && cleared() > 0.5) reveal(); }
+    function pt(e) { var r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+    function stroke(a, b) {
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = 38;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      touched = true;
+      if (!timer) timer = setTimeout(check, 140);
+    }
+
+    cv.addEventListener('pointerdown', function (e) {
+      if (done || !ctx) return;
+      drawing = true; last = pt(e);
+      try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+      stroke(last, { x: last.x + 0.1, y: last.y + 0.1 });
+      e.preventDefault();
+    });
+    cv.addEventListener('pointermove', function (e) {
+      if (!drawing || done) return;
+      var p = pt(e); stroke(last, p); last = p;
+      e.preventDefault();
+    });
+    function up() { drawing = false; }
+    cv.addEventListener('pointerup', up);
+    cv.addEventListener('pointercancel', up);
+    if (skip) skip.addEventListener('click', reveal);
+
+    requestAnimationFrame(paint);
+    if (window.ResizeObserver) {
+      ro = new ResizeObserver(function () { if (!touched && !done) paint(); });
+      ro.observe(cv);
+    }
+    return { destroy: function () { if (ro) ro.disconnect(); clearTimeout(timer); } };
+  }
+
+  var scratchCtl = null;
+  function showWish(found) {
+    if (document.getElementById('wish')) return;
+    var i;
+    do { i = Math.floor(Math.random() * QUOTES.length); } while (i === lastQuote);
+    lastQuote = i;
+    var o = document.createElement('div');
+    o.id = 'wish'; o.className = 'wish';
+    o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-labelledby', 'wishT');
+    var cols = ['--accent', '--hit', '--ok', '--danger'], conf = '';
+    for (var k = 0; k < 40; k++) {
+      conf += '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;background:var(' + cols[k % 4] + ');animation-delay:' + (Math.random() * 1.6).toFixed(2) + 's;animation-duration:' + (2.4 + Math.random() * 1.8).toFixed(2) + 's"></i>';
+    }
+    var title = '', txt = 'All the best!', stars = '';
+    for (var c = 0; c < txt.length; c++) {
+      var ch = txt.charAt(c);
+      title += '<span class="l' + (c >= 8 ? ' b' : '') + '" style="--i:' + c + '" aria-hidden="true">' + (ch === ' ' ? '&nbsp;' : ch) + '</span>';
+    }
+    for (var s = 0; s < 8; s++) {
+      stars += '<b class="st" style="left:' + (6 + Math.random() * 88).toFixed(0) + '%;top:' + (6 + Math.random() * 84).toFixed(0) + '%;animation-delay:' + (Math.random() * 2).toFixed(2) + 's"></b>';
+    }
+    o.innerHTML = '<div class="wish-confetti" aria-hidden="true">' + conf + stars + '</div>' +
+      '<div class="wish-card"><div class="wish-k">Exam day</div><h2 id="wishT" aria-label="All the best!">' + title + '</h2><p class="wish-s">for your examination</p>' +
+      '<p class="wish-q">“' + esc(QUOTES[i]) + '”</p>' + scratchHTML(pickQA(found)) + '<button class="btn primary" type="button" id="wishX">Thank you</button></div>';
+    document.body.appendChild(o);
+    scratchCtl = initScratch(o);
+    function onKey(e) { if (e.key === 'Escape') close(); }
+    function close() {
+      document.removeEventListener('keydown', onKey);
+      if (scratchCtl) { scratchCtl.destroy(); scratchCtl = null; }
+      o.classList.add('out');
+      setTimeout(function () { if (o.parentNode) o.parentNode.removeChild(o); }, 260);
+    }
+    document.addEventListener('keydown', onKey);
+    o.addEventListener('click', function (e) { if (e.target === o || e.target.id === 'wishX') close(); });
+    $('wishX').focus();
+  }
+  function scheduleWish(found) { clearTimeout(wishTimer); wishTimer = setTimeout(function () { showWish(found); }, 3000); }
+
+  function runLookup() {
+    clearTimeout(wishTimer);
+    var raw = $('reg').value.replace(/\D/g, '');
+    if (!raw) { idle('Your hall number, block and floor will appear here.'); return; }
+    if (raw.length < 6) { $('out').innerHTML = '<p class="msg err">Enter the full register number from your hall ticket.</p>'; return; }
+    if (!DATA.sessions.length) { $('out').innerHTML = '<p class="idle">No hall list has been published yet. Please check again later.</p>'; return; }
+    if (!checkOn() && !DATA.sessions.some(sessLive)) { $('out').innerHTML = '<p class="idle">There is no exam for you at this time. Your hall number is shown on the exam day, until the exam ends.</p>'; return; }
+    var found = lookup(Number(raw));
+    if (!found.length) {
+      $('out').innerHTML = '<p class="msg err">No exam hall found for ' + esc(raw) + '. Check the number on your hall ticket, or ask the examination office.</p>';
+      return;
+    }
+    $('out').innerHTML = resultHTML(raw, found);
+    flair();
+    scheduleWish(found);
+  }
+
+  /* ---------- tabs ---------- */
+  function route() {
+    /* Students only ever see the search. The staff area opens only from the link ending in #staff. */
+    var t = (location.hash === '#staff' && (!!DATA.admin || ui.canEdit)) ? 'admin' : 'find';
+    ui.tab = t;
+    $('pFind').hidden = t !== 'find';
+    $('pAdmin').hidden = t !== 'admin';
+    if (t === 'admin') renderGate();
+  }
+
+  /* ---------- Excel reading ---------- */
+  function norm(s) { return String(s == null ? '' : s).toLowerCase().replace(/[^a-z0-9]/g, ''); }
+
+  function mapCols(labels) {
+    var m = {};
+    labels.forEach(function (raw, i) {
+      var h = norm(raw);
+      if (!h) return;
+      if (h === 'sno' || h === 'slno' || h === 'serialno') { if (m.n == null) m.n = i; }
+      else if (h.indexOf('grand') >= 0) { /* grand total column is not used */ }
+      else if (h.indexOf('total') >= 0) { if (m.c == null) m.c = i; }
+      else if (h.indexOf('subject') >= 0 || h.indexOf('papercode') >= 0) { if (m.s == null) m.s = i; }
+      else if (h.indexOf('degree') >= 0 || h.indexOf('branch') >= 0 || h.indexOf('course') >= 0) { if (m.d == null) m.d = i; }
+      else if (h.indexOf('hall') >= 0) { if (m.h == null) m.h = i; }
+      else if (h.indexOf('from') >= 0) { if (m.f == null) m.f = i; }
+      else if (h === 'to' || (h.slice(-2) === 'to' && h.indexOf('photo') < 0)) { if (m.t == null) m.t = i; }
+      else if (h.indexOf('block') >= 0 || h.indexOf('floor') >= 0) {
+        if (h.indexOf('block') >= 0 && m.b == null) m.b = i;
+        if (h.indexOf('floor') >= 0 && m.fl == null) m.fl = i;
+      }
+    });
+    return m;
+  }
+  function colsOk(m) { return m.f != null && m.t != null && m.h != null; }
+
+  function findHeader(rows) {
+    for (var r = 0; r < Math.min(rows.length, 25); r++) {
+      var m = mapCols(rows[r]);
+      if (colsOk(m)) return { m: m, start: r + 1 };
+      var nxt = rows[r + 1] || [], len = Math.max(rows[r].length, nxt.length), lab = [];
+      for (var c = 0; c < len; c++) lab.push(String(rows[r][c] == null ? '' : rows[r][c]) + ' ' + String(nxt[c] == null ? '' : nxt[c]));
+      m = mapCols(lab);
+      if (colsOk(m)) return { m: m, start: r + 2 };
+    }
+    return null;
+  }
+
+  function titleCase(s) {
+    if (!s || s !== s.toUpperCase()) return s;
+    return s.toLowerCase().replace(/\b[a-z]/g, function (c) { return c.toUpperCase(); });
+  }
+
+  function parseRows(rows) {
+    var hd = findHeader(rows);
+    if (!hd) return null;
+    var m = hd.m, out = [], warn = [], last = { d: '', s: '' };
+    for (var i = hd.start; i < rows.length; i++) {
+      var R = rows[i];
+      var g = function (k) { return m[k] == null ? '' : String(R[m[k]] == null ? '' : R[m[k]]).trim(); };
+      var hall = g('h'), f = g('f'), t = g('t');
+      if (!hall) { if (/\d{6,}/.test(f + ' ' + t)) warn.push('Row ' + (i + 1) + ' has register numbers but no hall number, so it was left out.'); continue; }
+      if (!/\d{6,}/.test(f + ' ' + t)) { warn.push('Row ' + (i + 1) + ' (' + hall + ') has no register numbers, so it was left out.'); continue; }
+      var d = g('d') || last.d, s = g('s') || last.s;
+      last.d = d; last.s = s;
+      var b = g('b'), fl = g('fl');
+      if (m.b != null && (m.fl == null || m.fl === m.b)) {
+        var parts = b.split(/\s*[\/\n]+\s*/);
+        b = parts[0] || ''; fl = parts[1] || '';
+      }
+      out.push([parseInt(g('n'), 10) || out.length + 1, d, s, f, t, titleCase(b), titleCase(fl), hall, parseInt(g('c'), 10) || 0]);
+    }
+    return { rows: out, warn: warn };
+  }
+
+  /* ---------- seating layout: one register number per row, grouped by degree ---------- */
+/* Block and floor come from the hall code: TMBS20 = T, M (Main), B, S (Second floor), 20. Edit these two lists if your codes change. */
+var BLOCKS = { M: 'Main Block', L: 'Library Block', N: 'New Block' };
+var FLOORS = { G: 'Ground Floor', F: 'First Floor', S: 'Second Floor', T: 'Third Floor' };
+
+function hallPlace(code) {
+  var m = /^[A-Za-z]([A-Za-z])[Bb]([A-Za-z])\d/.exec(String(code).trim());
+  return m ? [BLOCKS[m[1].toUpperCase()] || '', FLOORS[m[2].toUpperCase()] || ''] : ['', ''];
+}
+function regOf(v) { var m = String(v == null ? '' : v).match(/\d{6,}/); return m ? Number(m[0]) : 0; }
+function hallLike(v) {
+  var s = String(v == null ? '' : v).trim();
+  return !!s && s.length <= 12 && !/\s/.test(s) && /\d/.test(s) && !/^\d{6,}$/.test(s);
+}
+function tidyHead(s) { return String(s).replace(/[\s ]+/g, ' ').trim().replace(/\[/g, '(').replace(/\]/g, ')'); }
+
+/* 312410001, 312410002, 312410003, 312410009  ->  "312410001-312410003, 312410009" */
+function squash(nums) {
+  var a = nums.slice().sort(function (x, y) { return x - y; }).filter(function (x, i, arr) { return i === 0 || x !== arr[i - 1]; }), out = [], i = 0;
+  while (i < a.length) {
+    var j = i;
+    while (j + 1 < a.length && a[j + 1] === a[j] + 1) j++;
+    if (j - i >= 2) out.push(a[i] + '-' + a[j]);
+    else for (var k = i; k <= j; k++) out.push(String(a[k]));
+    i = j + 1;
+  }
+  return out.join(', ');
+}
+
+function parseSeatSheet(ws) {
+  if (!ws || !ws['!ref']) return null;
+  var rg = XLSX.utils.decode_range(ws['!ref']);
+  var cell = function (r, c) { var x = ws[XLSX.utils.encode_cell({ r: r, c: c })]; return x ? x.v : ''; };
+  var ends = {};
+  (ws['!merges'] || []).forEach(function (m) { ends[m.s.r + ':' + m.s.c] = m.e.r; });
+
+  /* A degree block is a column of register numbers with hall codes in the column beside it. */
+  var groups = [], r, c;
+  for (c = rg.s.c; c < rg.e.c; c++) {
+    var first = -1;
+    for (r = rg.s.r; r <= rg.e.r; r++) { if (regOf(cell(r, c))) { first = r; break; } }
+    if (first < 0) continue;
+    var halls = 0;
+    for (r = first; r <= rg.e.r; r++) { if (hallLike(cell(r, c + 1))) halls++; }
+    if (!halls) continue;
+    groups.push({ c: c, first: first });
+    c++; /* skip the hall column */
+  }
+  if (!groups.length) return null;
+
+  var out = [], warn = [], seen = {}, noPlace = {};
+  groups.forEach(function (g) {
+    var heads = [];
+    for (r = rg.s.r; r < g.first; r++) {
+      var hv = cell(r, g.c);
+      if (typeof hv === 'string' && tidyHead(hv)) heads.push(tidyHead(hv));
+    }
+    var degree = heads[0] || '', subject = heads[1] || '';
+
+    var cover = {};
+    for (r = g.first; r <= rg.e.r; r++) {
+      var hc = cell(r, g.c + 1);
+      if (!hallLike(hc)) continue;
+      var e = ends[r + ':' + (g.c + 1)] || r;
+      for (var x = r; x <= e; x++) cover[x] = String(hc).trim();
+    }
+
+    var order = [], by = {};
+    for (r = g.first; r <= rg.e.r; r++) {
+      var reg = regOf(cell(r, g.c));
+      if (!reg) continue;
+      var hl = cover[r];
+      if (!hl) { warn.push('Register number ' + reg + ' (row ' + (r + 1) + ') has no hall number, so it was left out.'); continue; }
+      if (seen[reg]) warn.push('Register number ' + reg + ' appears more than once.');
+      seen[reg] = 1;
+      if (!by[hl]) { by[hl] = []; order.push(hl); }
+      by[hl].push(reg);
+    }
+    order.forEach(function (hl) {
+      var pl = hallPlace(hl);
+      if (!pl[0] || !pl[1]) noPlace[hl] = 1;
+      out.push([out.length + 1, degree, subject, squash(by[hl]), '', pl[0], pl[1], hl, by[hl].length]);
+    });
+  });
+  Object.keys(noPlace).forEach(function (h) { warn.push('Hall ' + h + ': the block or floor could not be read from the hall code.'); });
+  return { rows: out, warn: warn };
+}
+
+/* Date and session from the file name, for example 24.11.26_FN.xlsx = 24 Nov 2026, forenoon. */
+function fileMeta(name) {
+  var s = String(name || ''), out = {};
+  var d = /(?:^|\D)(\d{1,2})[.\/](\d{1,2})[.\/](\d{4}|\d{2})(?!\d)/.exec(s) || /(?:^|\D)(\d{1,2})-(\d{1,2})-(\d{4})(?!\d)/.exec(s);
+  if (d) {
+    var dd = +d[1], mm = +d[2], yy = d[3].length === 2 ? 2000 + +d[3] : +d[3];
+    if (dd >= 1 && dd <= 31 && mm >= 1 && mm <= 12) out.date = yy + '-' + String(mm).padStart(2, '0') + '-' + String(dd).padStart(2, '0');
+  }
+  var q = /(?:^|[^A-Za-z])(FN|AN)(?![A-Za-z])/i.exec(s);
+  if (q) out.ses = q[1].toUpperCase();
+  return out;
+}
+
+
+function autofill(name, res) {
+  var m = fileMeta(String(name || '') + ' ' + String(res.sheetName || ''));
+  if (m.date) $('aDate').value = m.date;
+  if (m.ses) { $('aSes').value = m.ses; $('aTime').value = m.ses === 'AN' ? '2.00 PM – 5.00 PM' : '10.00 AM – 1.00 PM'; }
+}
+
+function parseWorkbook(wb) {
+  var res = parseWorkbookLegacy(wb);
+  if (res) return res;
+  for (var i = 0; i < wb.SheetNames.length; i++) {
+    var r = parseSeatSheet(wb.Sheets[wb.SheetNames[i]]);
+    if (r && r.rows.length) { r.sheetName = wb.SheetNames[i]; return r; }
+  }
+  return null;
+}
+
+function parseWorkbookLegacy(wb) {
+    for (var i = 0; i < wb.SheetNames.length; i++) {
+      var rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[i]], { header: 1, raw: true, defval: '', blankrows: false });
+      var res = parseRows(rows);
+      if (res && res.rows.length) return res;
+    }
+    return null;
+  }
+
+  /* ---------- admin view ---------- */
+  function aMsg(text, kind) {
+    var p = $('aMsg');
+    if (!text) { p.hidden = true; return; }
+    p.hidden = false; p.textContent = text; p.className = 'msg' + (kind ? ' ' + kind : '');
+  }
+
+  function tableHTML(rows) {
+    var h = '<div class="tblwrap"><table class="tbl"><thead><tr><th>S.No</th><th>Degree &amp; branch</th><th>Subject</th><th>Register from</th><th>Register to</th><th>Block / floor</th><th>Hall</th><th>Total</th></tr></thead><tbody>';
+    rows.forEach(function (a) {
+      h += '<tr><td>' + esc(a[0]) + '</td><td>' + esc(a[1]) + '</td><td class="pre">' + esc(a[2]) + '</td><td class="pre">' + esc(a[3]) + '</td><td class="pre">' + esc(a[4]) + '</td><td>' + esc(a[5]) + (a[6] ? '<br>' + esc(a[6]) : '') + '</td><td class="pre">' + esc(a[7]) + '</td><td class="num">' + esc(a[8]) + '</td></tr>';
+    });
+    return h + '</tbody></table></div>';
+  }
+
+  function renderPreview() {
+    var box = $('preview'), d = ui.draft;
+    if (!d) { box.innerHTML = ''; return; }
+    var date = $('aDate').value, ses = $('aSes').value;
+    var replaces = DATA.sessions.some(function (s) { return s.date === date && s.ses === ses; });
+    var h = '<div class="card"><h2>Check before publishing</h2>' +
+      '<p class="hint">' + d.rows.length + ' halls, ' + total(d.rows) + ' students, read from “' + esc(d.fileName) + '”. This will be published for ' + (date ? esc(fmtDate(date)) : 'the date you choose') + ', ' + (ses === 'AN' ? 'afternoon' : 'forenoon') + (replaces ? ', and it replaces the list already published for that session' : '') + '.</p>';
+    if (d.warn.length) h += '<ul class="warn">' + d.warn.slice(0, 8).map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + (d.warn.length > 8 ? '<li>' + (d.warn.length - 8) + ' more rows were left out.</li>' : '') + '</ul>';
+    h += tableHTML(d.rows) +
+      '<div class="row"><button class="btn primary" type="button" id="pub"' + (date ? '' : ' disabled') + '>Publish for students</button><button class="btn" type="button" id="discard">Discard</button></div></div>';
+    box.innerHTML = h;
+  }
+
+  function renderSessions() {
+    var box = $('sessions');
+    if (!DATA.sessions.length) { box.innerHTML = '<p class="hint">Nothing is published yet. Upload an Excel file above.</p>'; return; }
+    box.innerHTML = DATA.sessions.slice().sort(cmpSess).map(function (se) {
+      var k = sessKey(se), open = ui.open === k, conf = ui.confirm === k;
+      return '<div class="sess"><div class="sess-top"><div><b>' + esc(fmtDate(se.date)) + ' · ' + esc(sesName(se)) + '</b><span>' + se.rows.length + ' halls · ' + total(se.rows) + ' students' + (se.time ? ' · ' + esc(se.time) : '') + '</span></div>' +
+        '<div class="row"><button class="btn sm" type="button" data-view="' + esc(k) + '">' + (open ? 'Hide table' : 'View table') + '</button>' +
+        (!ui.canEdit ? '' : conf ? '<button class="btn sm danger" type="button" data-remove="' + esc(k) + '">Confirm remove</button><button class="btn sm" type="button" data-cancel="1">Keep</button>'
+          : '<button class="btn sm danger" type="button" data-ask="' + esc(k) + '">Remove</button>') + '</div></div>' +
+        (open ? tableHTML(se.rows) : '') + '</div>';
+    }).join('');
+  }
+
+  /* ---------- saving: the page publishes a new copy of itself ---------- */
+  function findReset() {
+    var st = document.head.querySelectorAll('style');
+    for (var i = 0; i < st.length; i++) {
+      var t = st[i].textContent;
+      if (t.indexOf('[hidden]') >= 0 && t.indexOf('safe-area') >= 0) return t;
+    }
+    return ':root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}';
+  }
+
+  function buildDoc(data) {
+    var json = JSON.stringify(data).replace(/</g, '\\u003c');
+    return '<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>' + findReset() + '</style></head><body>' +
+      HEAD + '<style id="app-style">' + $('app-style').textContent + '</style><div id="root"></div>' + LIBS +
+      '<script type="application/json" id="seat-data">' + json + '<\/script>' +
+      '<script id="app-script">' + $('app-script').textContent + '<\/script></body></html>';
+  }
+
+  function save(newData, doneMsg, btn) {
+    if (btn) btn.disabled = true;
+    aMsg('Publishing…');
+    var p = (window.claude && window.claude.use) ? window.claude.use('artifact') : Promise.resolve(null);
+    p.then(function (a) {
+      if (!a) throw { code: 'not_granted' };
+      try { sessionStorage.setItem('seat.msg', doneMsg); } catch (e) {}
+      return a.publish(buildDoc(newData));
+    }).catch(function (err) {
+      if (btn) btn.disabled = false;
+      var c = err && err.code;
+      if (c === 'conflict') aMsg('Someone else saved a change first. This page is reloading with their version. Please upload again if needed.', 'err');
+      else if (c === 'not_writer' || c === 'not_granted' || c === 'consent_required') aMsg('You need edit access to publish. Ask the owner of this page to give you edit access.', 'err');
+      else if (c === 'too_large') aMsg('This list is too large to publish. Split it into separate sessions.', 'err');
+      else aMsg('Publishing did not work. Try again in a moment.', 'err');
+    });
+  }
+
+  function publishDraft() {
+    var d = ui.draft, date = $('aDate').value, ses = $('aSes').value;
+    if (!d || !date) return;
+    var sessions = DATA.sessions.filter(function (s) { return !(s.date === date && s.ses === ses); });
+    sessions.push({ date: date, ses: ses, time: $('aTime').value.trim(), rows: d.rows });
+    sessions.sort(cmpSess);
+    var nd = {
+      title: $('aTitle').value.trim() || DATA.title,
+      centre: $('aCentre').value.trim() || DATA.centre,
+      updated: new Date().toISOString(),
+      sessions: sessions,
+      admin: DATA.admin || null
+    };
+    save(nd, 'Published ' + d.rows.length + ' halls for ' + fmtDate(date) + ', ' + (ses === 'AN' ? 'afternoon' : 'forenoon') + '. Students can look up their hall now.', $('pub'));
+  }
+
+  function removeSession(key) {
+    var nd = { title: DATA.title, centre: DATA.centre, updated: new Date().toISOString(), admin: DATA.admin || null, sessions: DATA.sessions.filter(function (s) { return sessKey(s) !== key; }) };
+    save(nd, 'The list was removed.', null);
+  }
+
+  /* ---------- admin login ---------- */
+  function hex(buf) { return Array.prototype.map.call(new Uint8Array(buf), function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); }
+  function newSalt() { var a = new Uint8Array(16); crypto.getRandomValues(a); return hex(a); }
+  function hashPw(pw, saltHex) {
+    var salt = new Uint8Array(saltHex.match(/../g).map(function (h) { return parseInt(h, 16); }));
+    return crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits'])
+      .then(function (k) { return crypto.subtle.deriveBits({ name: 'PBKDF2', salt: salt, iterations: 150000, hash: 'SHA-256' }, k, 256); })
+      .then(hex);
+  }
+
+  function credForm(id, pre, user, btn, lead, cls) {
+    return '<form id="' + id + '" class="' + cls + '" novalidate><h2>' + lead + '</h2>' +
+      '<div class="fld"><label class="lbl" for="' + pre + 'User">Username</label><input id="' + pre + 'User" type="text" autocomplete="username" autocapitalize="none" value="' + esc(user || '') + '"></div>' +
+      '<div class="fld"><label class="lbl" for="' + pre + 'Pass">Password</label><input id="' + pre + 'Pass" type="password" autocomplete="new-password"></div>' +
+      '<div class="fld"><label class="lbl" for="' + pre + 'Pass2">Repeat password</label><input id="' + pre + 'Pass2" type="password" autocomplete="new-password"></div>' +
+      '<p class="hint">The password needs at least 8 characters.</p>' +
+      '<div class="row"><button class="btn primary" type="submit">' + btn + '</button></div></form>';
+  }
+
+  function renderCred() {
+    var box = $('credCard');
+    box.innerHTML = (ui.canEdit && DATA.admin) ? credForm('credForm', 'c', DATA.admin.u, 'Save new login', 'Change admin login', 'stack') : '';
+  }
+
+  function renderGate() {
+    var g = $('gate'), main = $('adminMain'), open = !!(DATA.admin && ui.unlocked);
+    main.hidden = !open;
+    if (open) {
+      g.innerHTML = '';
+      $('roMsg').hidden = ui.canEdit;
+      $('upCard').hidden = !ui.canEdit;
+      $('preview').hidden = !ui.canEdit;
+      $('credCard').hidden = !ui.canEdit;
+      renderSessions();
+      renderCred();
+      return;
+    }
+    if (!DATA.admin) {
+      g.innerHTML = ui.canEdit ? credForm('setupForm', 's', '', 'Save admin login', 'Create admin login', 'card') + '<p class="hint">Choose a username and password for the Admin tab. You will use them each time you upload a seating list.</p>' : '';
+      return;
+    }
+    g.innerHTML = '<form id="loginForm" class="card" novalidate><h2>Admin login</h2>' +
+      '<div class="fld"><label class="lbl" for="lUser">Username</label><input id="lUser" type="text" autocomplete="username" autocapitalize="none"></div>' +
+      '<div class="fld"><label class="lbl" for="lPass">Password</label><input id="lPass" type="password" autocomplete="current-password"></div>' +
+      '<div class="row"><button class="btn primary" type="submit">Sign in</button></div>' +
+      (ui.canEdit ? (ui.resetAsk
+        ? '<p class="hint">This removes the current login so you can create a new one.</p><div class="row"><button class="btn sm danger" type="button" data-reset="yes">Yes, reset login</button><button class="btn sm" type="button" data-reset="no">Keep it</button></div>'
+        : '<div class="row"><button class="btn sm" type="button" data-reset="ask">Forgot password? Reset login</button></div>') : '') + '</form>';
+  }
+
+  function doLogin() {
+    var u = $('lUser').value.trim().toLowerCase(), p = $('lPass').value;
+    if (Date.now() < ui.lockUntil) { aMsg('Too many attempts. Wait half a minute and try again.', 'err'); return; }
+    if (!(window.crypto && crypto.subtle)) { aMsg('This browser cannot check passwords here. Try another browser.', 'err'); return; }
+    hashPw(p, DATA.admin.s).then(function (h) {
+      if (u === String(DATA.admin.u).toLowerCase() && h === DATA.admin.h) {
+        ui.unlocked = true; ui.fails = 0;
+        try { sessionStorage.setItem('seat.unlocked', h); } catch (e) {}
+        aMsg('');
+        renderGate();
+      } else {
+        ui.fails++;
+        if (ui.fails >= 5) { ui.lockUntil = Date.now() + 30000; ui.fails = 0; }
+        aMsg('The username or password is not correct.', 'err');
+      }
+    }).catch(function () { aMsg('Could not check the password. Try again.', 'err'); });
+  }
+
+  function doCred(pre) {
+    var u = $(pre + 'User').value.trim(), p = $(pre + 'Pass').value, p2 = $(pre + 'Pass2').value;
+    if (u.length < 3) { aMsg('The username needs at least 3 characters.', 'err'); return; }
+    if (p.length < 8) { aMsg('The password needs at least 8 characters.', 'err'); return; }
+    if (p !== p2) { aMsg('The two passwords are not the same.', 'err'); return; }
+    if (!(window.crypto && crypto.subtle)) { aMsg('This browser cannot create a password here. Try another browser.', 'err'); return; }
+    var salt = newSalt();
+    hashPw(p, salt).then(function (h) {
+      try { sessionStorage.setItem('seat.unlocked', h); } catch (e) {}
+      save({ title: DATA.title, centre: DATA.centre, updated: DATA.updated, sessions: DATA.sessions, admin: { u: u, s: salt, h: h } },
+        pre === 's' ? 'Admin login created. You are signed in.' : 'Admin login changed.', null);
+    }).catch(function () { aMsg('Could not create the login. Try again.', 'err'); });
+  }
+
+  /* ---------- events ---------- */
+  function wire() {
+    $('lookup').addEventListener('submit', function (e) { e.preventDefault(); runLookup(); });
+    document.addEventListener('submit', function (e) {
+      var id = e.target && e.target.id;
+      if (id === 'loginForm') { e.preventDefault(); doLogin(); }
+      else if (id === 'setupForm') { e.preventDefault(); doCred('s'); }
+      else if (id === 'credForm') { e.preventDefault(); doCred('c'); }
+    });
+    $('reg').addEventListener('input', function () { if (!$('reg').value.trim()) idle('Your hall number, block and floor will appear here.'); });
+
+    document.addEventListener('click', function (e) {
+      var t = e.target.closest ? e.target.closest('button') : null;
+      if (!t) return;
+      if (t.dataset.tab) { location.hash = '#' + t.dataset.tab; route(); return; }
+      if (t.id === 'pub') { publishDraft(); return; }
+      if (t.id === 'discard') { ui.draft = null; renderPreview(); aMsg(''); return; }
+      if (t.dataset.view) { ui.open = ui.open === t.dataset.view ? null : t.dataset.view; renderSessions(); return; }
+      if (t.dataset.ask) { ui.confirm = t.dataset.ask; renderSessions(); return; }
+      if (t.dataset.cancel) { ui.confirm = null; renderSessions(); return; }
+      if (t.dataset.remove) { removeSession(t.dataset.remove); return; }
+      if (t.id === 'signout') { try { sessionStorage.removeItem('seat.unlocked'); } catch (e) {} ui.unlocked = false; aMsg(''); renderGate(); return; }
+      if (t.dataset.reset) {
+        if (t.dataset.reset === 'yes') {
+          try { sessionStorage.removeItem('seat.unlocked'); } catch (e) {}
+          ui.resetAsk = false;
+          save({ title: DATA.title, centre: DATA.centre, updated: DATA.updated, sessions: DATA.sessions, admin: null }, 'Admin login was reset. Create a new one.', t);
+        } else { ui.resetAsk = t.dataset.reset === 'ask'; renderGate(); }
+        return;
+      }
+    });
+    window.addEventListener('hashchange', route);
+
+    $('aSes').addEventListener('change', function () {
+      $('aTime').value = $('aSes').value === 'AN' ? '2.00 PM – 5.00 PM' : '10.00 AM – 1.00 PM';
+      renderPreview();
+    });
+    $('aDate').addEventListener('change', renderPreview);
+    if ($('chkMode')) $('chkMode').addEventListener('change', function (e) {
+      ui.check = e.target.checked;
+      try { sessionStorage.setItem('seat.check', ui.check ? '1' : ''); } catch (err) {}
+      aMsg(ui.check ? 'Check mode is on. Open the Student view to see every date and time.' : 'Check mode is off. The student view shows only the current exam.', 'ok');
+    });
+
+    $('file').addEventListener('change', function (e) {
+      var f = e.target.files && e.target.files[0];
+      if (!f) return;
+      if (!window.XLSX) { aMsg('The Excel reader did not load. Check your connection and reload the page.', 'err'); return; }
+      aMsg('Reading ' + f.name + '…');
+      var rd = new FileReader();
+      rd.onload = function () {
+        try {
+          var res = parseWorkbook(XLSX.read(new Uint8Array(rd.result), { type: 'array' }));
+          if (!res) {
+            ui.draft = null; renderPreview();
+            aMsg('No hall list found in that file. Check that the headings include Register From, Register To and Hall Number, or that each degree block has register numbers with the hall number beside them.', 'err');
+            return;
+          }
+          res.fileName = f.name;
+          autofill(f.name, res);
+          ui.draft = res;
+          aMsg('');
+          renderPreview();
+        } catch (err) {
+          aMsg('That file could not be read as an Excel or CSV file.', 'err');
+        }
+      };
+      rd.onerror = function () { aMsg('That file could not be read.', 'err'); };
+      rd.readAsArrayBuffer(f);
+      e.target.value = '';
+    });
+  }
+
+  /* ---------- start ---------- */
+  shell();
+  fillHeader();
+  idle('Your hall number, block and floor will appear here.');
+  $('aDate').value = todayISO();
+  $('aTime').value = '10.00 AM – 1.00 PM';
+  $('aTitle').value = DATA.title || '';
+  $('aCentre').value = DATA.centre || '';
+  wire();
+  renderSessions();
+  route();
+
+  try {
+    var uh = sessionStorage.getItem('seat.unlocked');
+    ui.unlocked = !!(DATA.admin && uh && uh === DATA.admin.h);
+    ui.check = sessionStorage.getItem('seat.check') === '1'; if ($('chkMode')) $('chkMode').checked = ui.check;
+    var saved = sessionStorage.getItem('seat.msg');
+    if (saved) { sessionStorage.removeItem('seat.msg'); ui.savedMsg = saved; }
+  } catch (e) {}
+  route();
+
+  /* Publishing needs edit access, so the page asks whether this viewer has it. */
+  if (window.claude && window.claude.use) {
+    window.claude.use('user').then(function (u) { return u ? u.canEdit() : false; }).then(function (ok) {
+      ui.canEdit = !!ok;
+      if (ok && ui.savedMsg) location.hash = '#staff';
+      route();
+      if (ok && ui.savedMsg) aMsg(ui.savedMsg, 'ok');
+    }).catch(function () {});
+  }
+})();
+</script></body></html>
